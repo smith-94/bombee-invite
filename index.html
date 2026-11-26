@@ -1,0 +1,90 @@
+<!doctype html>
+<!--
+  봄비 초대 페이지 (GitHub Pages 정적 파일 하나).
+  주소: https://<계정>.github.io/bombee-invite/?c=ABC234  — 서버 app.referral.link-base-url 이 만든다.
+
+  「앱 받기」 를 누르면 「봄비 초대코드 ABC234」 를 클립보드에 복사하고 스토어로 보낸다.
+  - Android: Play 주소에 referrer=bombee_ref=<code> 를 붙인다 → 앱이 설치 레퍼러로 정확히 받는다.
+  - iOS: App Store 는 앱에 아무것도 넘기지 않아, 앱이 가입 직후 클립보드에서 코드를 읽는다.
+  클립보드 문구 형식은 앱 kReferralClipboardPattern(referral_code_sources.dart)과 맞춰야 한다.
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>봄비에 초대합니다</title>
+<meta property="og:title" content="봄비에 초대합니다" />
+<meta property="og:description" content="아이디어는 벌집으로 쌓고, 공유 일정은 캘린더로 간단하게." />
+<meta property="og:type" content="website" />
+<style>
+  :root { color-scheme: light; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background:#fffbea; color:#1f2937; }
+  main { max-width: 420px; margin: 0 auto; padding: 56px 24px; text-align:center; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  p { color:#6b7280; line-height:1.6; margin: 0 0 28px; }
+  .code { display:inline-block; font: 600 20px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 3px; background:#fff; border:1px solid #f3e3a3; border-radius:12px; padding:14px 18px; margin-bottom:28px; }
+  button { display:block; width:100%; border:0; border-radius:14px; padding:16px; font-size:16px; font-weight:600; cursor:pointer; margin-bottom:12px; }
+  .primary { background:#ffc83d; color:#1f2937; }
+  .ghost { background:#fff; color:#374151; border:1px solid #e5e7eb; }
+  small { display:block; color:#9ca3af; margin-top:18px; line-height:1.6; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>봄비에 초대합니다</h1>
+  <p>아이디어는 벌집으로 쌓고,<br/>공유 일정은 캘린더로 간단하게.</p>
+  <div class="code" id="code" hidden></div>
+  <button class="primary" id="btnMain" hidden>앱 받기</button>
+  <button class="primary" id="btnPlay" hidden>Google Play 에서 받기</button>
+  <button class="ghost" id="btnIos" hidden>App Store 에서 받기</button>
+  <small id="hint" hidden>버튼을 누르면 초대 코드가 복사돼요.<br/>가입 후 코드가 자동으로 들어가지 않으면<br/>MY › 초대 코드 입력에 붙여 넣어 주세요.</small>
+</main>
+<script>
+  var PLAY_PACKAGE = "com.relishbox.bombee";
+  var APP_STORE_ID = "6740471094";
+
+  var raw = new URLSearchParams(location.search).get("c") || "";
+  var code = /^[A-Za-z0-9]{4,16}$/.test(raw.trim()) ? raw.trim().toUpperCase() : "";
+
+  var play = "https://play.google.com/store/apps/details?id=" + PLAY_PACKAGE + "&hl=ko&gl=KR";
+  if (code) play += "&referrer=" + encodeURIComponent("bombee_ref=" + code + "&utm_source=invite");
+  var ios = "https://apps.apple.com/kr/app/id" + APP_STORE_ID;
+
+  var ua = navigator.userAgent;
+  var isAndroid = /android/i.test(ua);
+  var isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  function copyFallback(text) {
+    var t = document.createElement("textarea");
+    t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(t);
+  }
+  function go(href) {
+    var text = code ? "봄비 초대코드 " + code : "";
+    var done = function () { location.href = href; };
+    if (!text) return done();
+    // 일부 인앱 브라우저는 navigator.clipboard 가 없거나 거절한다. 그때는 예전 방식으로 복사한다.
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { copyFallback(text); done(); });
+    } else { copyFallback(text); done(); }
+  }
+  function show(id, href) {
+    var b = document.getElementById(id);
+    b.hidden = false;
+    b.onclick = function () { go(href); };
+  }
+
+  if (code) {
+    document.getElementById("code").textContent = code;
+    document.getElementById("code").hidden = false;
+    document.getElementById("hint").hidden = false;
+  }
+  if (isAndroid) show("btnMain", play);
+  else if (isIOS) show("btnMain", ios);
+  else { show("btnPlay", play); show("btnIos", ios); }
+</script>
+</body>
+</html>
